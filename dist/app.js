@@ -1,5 +1,5 @@
 const COURSE_FILES = [1, 2, 3, 4, 5, 6].map((level) => `/data/yct-${level}.json?v=2`);
-const TEACHER_FILE = "/data/teachers.json?v=2";
+const TEACHER_FILE = "/data/teachers.json?v=3";
 const SCHEDULE_CSV_URL = "https://docs.google.com/spreadsheets/d/1rj1Jhvbgsyn83L895BD8gFkDX5DpIJ4UBDhBtg7kXmo/gviz/tq?tqx=out:csv&sheet=Bamboo%20Chinese";
 const NAV_ITEMS = [
   { label: "Trang chủ", href: "/" },
@@ -22,7 +22,14 @@ const PROMOTION_DURATION_MS = 8 * 60 * 60 * 1000;
 const PROMOTION_COOLDOWN_MS = 20 * 24 * 60 * 60 * 1000;
 const levelPath = (level) => `/lo-trinh/yct-${level}`;
 const courseImage = (level, kind = "journey") => `/assets/courses/yct-${level}-${kind}.jpg`;
-const courseBook = (level) => `/assets/books/YCT${level}.png`;
+const courseBook = (level) => `/assets/books/YCT${level}.webp`;
+const LEVEL_PANDA = { 1: "chao2", 2: "noi", 3: "doc", 4: "viet", 5: "hat", 6: "totnghiep" };
+const GREETINGS = [
+  { pose: "chao2", zh: "你好！", pinyin: "Nǐ hǎo!", vi: "Xin chào!" },
+  { pose: "vui", zh: "很高兴认识你！", pinyin: "Hěn gāoxìng rènshi nǐ!", vi: "Rất vui được gặp bạn!" },
+  { pose: "doc", zh: "我们一起学中文吧！", pinyin: "Wǒmen yìqǐ xué Zhōngwén ba!", vi: "Mình cùng học tiếng Trung nhé!" },
+  { pose: "vothuat", zh: "加油！", pinyin: "Jiāyóu!", vi: "Cố lên!" },
+];
 
 let courses = [];
 let teachersData = [];
@@ -64,7 +71,7 @@ function promoClock(className = "") {
 }
 
 function floatingPromotion() {
-  return `<a class="floating-promotion" href="/lo-trinh" data-floating-promotion aria-label="Xem các khóa học đang có ưu đãi"><span class="floating-promotion-icon">${icon("star", 16)}</span><span class="floating-promotion-copy"><small>ƯU ĐÃI HỌC PHÍ</small><strong>Xem các khóa học</strong></span>${promoClock("floating-promo-clock")}<span class="floating-promotion-arrow">${icon("arrow", 13)}</span></a>`;
+  return `<a class="floating-promotion" href="/lo-trinh" data-floating-promotion aria-label="Xem các khóa học đang có ưu đãi">${thing("wrapped_gift")}<span class="floating-promotion-copy"><small>ƯU ĐÃI HỌC PHÍ</small><strong>Xem các khóa học</strong></span>${promoClock("floating-promo-clock")}<span class="floating-promotion-arrow">${icon("arrow", 13)}</span></a>`;
 }
 
 function floatingContactRail() {
@@ -136,6 +143,29 @@ function icon(name, size = 20) {
   return `<i aria-hidden="true" class="fa-solid ${names[name] || names.arrow}" style="font-size:${size}px"></i>`;
 }
 
+// Trúc Trúc and the lesson scenes come from the YCT slides, so the website, the slides and the app share one look.
+function panda(pose, className = "", loading = "lazy") {
+  return `<img class="panda ${className}" src="/assets/truc-truc/${pose}.webp" width="648" height="750" alt="" loading="${loading}">`;
+}
+
+function scene(name, className = "", alt = "", loading = "lazy") {
+  return `<img class="scene ${className}" src="/assets/scenes/${name}.webp" width="560" height="315" alt="${escapeHTML(alt)}" loading="${loading}">`;
+}
+
+function thing(name, className = "") {
+  return `<img class="thing ${className}" src="/assets/things/${name}.svg" width="96" height="96" alt="" loading="lazy">`;
+}
+
+function sessionScene(level, session) {
+  if (session.type === "review") return `on-${session.reviewNumber}`;
+  if (session.type === "assessment") return `thi-${session.assessmentNumber}${level % 2 ? "" : "b"}`;
+  return `${level}-${session.lessonNumber}${session.part === 2 ? "b" : ""}`;
+}
+
+function ctaBanner(eyebrow, title, action, pose = "nhay") {
+  return `<div class="cta-banner"><div class="cta-copy"><p class="eyebrow">${eyebrow}</p><h2>${title}</h2>${action}</div>${panda(pose, "cta-panda")}</div>`;
+}
+
 function header() {
   const path = currentPath();
   const isActive = (href) => path === href || (href !== "/" && path.startsWith(`${href}/`));
@@ -157,7 +187,8 @@ function header() {
 function footer() {
   return `
     <footer class="site-footer">
-      <div class="container">
+      <div class="footer-hill" aria-hidden="true">${panda("vui", "footer-panda")}${panda("ban_vui", "footer-panda second")}</div>
+      <div class="footer-ground"><div class="container">
         <div class="footer-grid">
           <div class="footer-brand">
             <a class="brand" href="/" aria-label="Bamboo Chinese, về trang chủ"><img class="brand-logo" src="/assets/brand/logo-white-large.png" alt="Bamboo Chinese"></a>
@@ -168,7 +199,7 @@ function footer() {
           <div><p class="footer-title">Bắt đầu</p><div class="footer-links">${link("Tìm lớp cho con", "/tim-lop-cho-con")}${link("Liên hệ", "/lien-he")}${link("Về Bamboo", "/ve-bamboo")}</div></div>
         </div>
         <div class="footer-bottom"><span>© Bamboo Chinese</span><span>Phát triển bởi MXiao Chinese</span></div>
-      </div>
+      </div></div>
     </footer>`;
 }
 
@@ -177,19 +208,8 @@ function shell(content) {
 }
 
 function pageHero(eyebrow, title, description, symbol = "竹") {
-  const iconSets = {
-    "曆": ["calendar", "clock", "star"],
-    "路": ["flag", "route", "trophy"],
-    "學": ["headphones", "message", "book"],
-    "進": ["chart", "star", "trophy"],
-    "竹": ["leaf", "book", "graduation"],
-    "家": ["home", "heart", "message"],
-    "文": ["newspaper", "book", "pen"],
-    "師": ["graduation", "users", "star"],
-    "始": ["flag", "route", "sparkles"],
-  };
-  const heroIcons = iconSets[symbol] || ["leaf", "book", "star"];
-  return `<section class="page-hero"><span class="page-hero-leaf leaf-left" aria-hidden="true"></span><span class="page-hero-leaf leaf-right" aria-hidden="true"></span><div class="container page-hero-grid"><div class="page-hero-copy"><div class="breadcrumb">${link("Trang chủ", "/")}<span>/</span><span>${escapeHTML(title)}</span></div><p class="eyebrow">${escapeHTML(eyebrow)}</p><h1>${escapeHTML(title)}</h1><p class="lede">${escapeHTML(description)}</p></div><div class="page-hero-art" aria-hidden="true"><span class="hero-art-spark spark-1">${icon("sparkles", 20)}</span><span class="hero-art-spark spark-2">${icon("sparkles", 14)}</span><span class="hero-art-path"></span>${heroIcons.map((name, index) => `<span class="hero-art-icon icon-${index + 1}">${icon(name, index === 1 ? 36 : 23)}</span>`).join("")}<span class="hero-art-dot dot-1"></span><span class="hero-art-dot dot-2"></span></div></div></section>`;
+  const [place, friends] = { "曆": ["duong", "lich"], "路": ["bacjing", "lotrinh"], "學": ["lop", "baiviet"], "進": ["san", "tienbo"], "竹": ["vuon", "bamboo"], "家": ["nha", "giadinh"], "文": ["phongngu", "baiviet"], "師": ["cong", "giaovien"], "始": ["cong", "timlop"] }[symbol] || ["vuon", "bamboo"];
+  return `<section class="page-hero" style="--scene:url('/assets/scenes/nen-${place}.webp')"><div class="container page-hero-grid"><div class="page-hero-copy"><div class="breadcrumb">${link("Trang chủ", "/")}<span>/</span><span>${escapeHTML(title)}</span></div><p class="eyebrow">${escapeHTML(eyebrow)}</p><h1 class="sticker">${escapeHTML(title)}</h1><p class="lede">${escapeHTML(description)}</p></div><img class="page-hero-friends" src="/assets/scenes/nhom-${friends}.webp" alt=""></div></section>`;
 }
 
 function yctJourney() {
@@ -201,18 +221,28 @@ function yctJourney() {
 
 function developmentJourney() {
   const stages = [
-    { level: 1, icon: "star", phase: "Làm quen", title: "Hứng thú với tiếng Trung", copy: "Âm thanh, lời chào và mẫu câu đầu tiên." },
-    { level: 2, icon: "message", phase: "Giao tiếp", title: "Phản xạ câu cơ bản", copy: "Hỏi – đáp ngắn trong tình huống hằng ngày." },
-    { level: 3, icon: "book", phase: "Xây nền", title: "Hiểu và diễn đạt rõ hơn", copy: "Đọc hiểu và diễn đạt bằng câu trọn vẹn." },
-    { level: 4, icon: "pen", phase: "Mở rộng", title: "Dùng tiếng Trung linh hoạt", copy: "Mở rộng vốn từ và khả năng đọc – viết." },
-    { level: 5, icon: "chart", phase: "Tự tin", title: "Chủ động giao tiếp", copy: "Trình bày suy nghĩ mạch lạc, tự tin hơn." },
-    { level: 6, icon: "graduation", phase: "Vững vàng", title: "Sẵn sàng cho chặng mới", copy: "Hoàn thiện nền tảng YCT và học chủ động." },
+    { level: 1, phase: "Làm quen", title: "Hứng thú với tiếng Trung", copy: "Âm thanh, lời chào và mẫu câu đầu tiên." },
+    { level: 2, phase: "Giao tiếp", title: "Phản xạ câu cơ bản", copy: "Hỏi – đáp ngắn trong tình huống hằng ngày." },
+    { level: 3, phase: "Xây nền", title: "Hiểu và diễn đạt rõ hơn", copy: "Đọc hiểu và diễn đạt bằng câu trọn vẹn." },
+    { level: 4, phase: "Mở rộng", title: "Dùng tiếng Trung linh hoạt", copy: "Mở rộng vốn từ và khả năng đọc – viết." },
+    { level: 5, phase: "Tự tin", title: "Chủ động giao tiếp", copy: "Trình bày suy nghĩ mạch lạc, tự tin hơn." },
+    { level: 6, phase: "Vững vàng", title: "Sẵn sàng cho chặng mới", copy: "Hoàn thiện nền tảng YCT và học chủ động." },
   ];
-  return `<div class="development-journey ladder-journey"><div class="yct-ladder" aria-label="Lộ trình bậc thang từ YCT1 đến YCT6">${stages.map((stage, index) => `<div class="yct-ladder-slot" style="--ladder-height:${360 + index * 30}px;--ladder-tablet-height:${340 + index * 27}px;--ladder-mobile-height:${330 + index * 21}px"><a class="yct-ladder-card level-${stage.level}" href="${levelPath(stage.level)}" aria-label="Xem lộ trình YCT${stage.level}: ${escapeHTML(stage.title)}"><div class="ladder-card-head"><span class="ladder-level">YCT${stage.level}</span><span class="ladder-number">0${stage.level}</span></div><div class="ladder-book"><img src="${courseBook(stage.level)}" alt="" loading="lazy"></div><p class="ladder-phase">${icon(stage.level === 6 ? "trophy" : stage.icon, 13)} ${escapeHTML(stage.phase)}</p><h3>${escapeHTML(stage.title)}</h3><p class="ladder-copy">${escapeHTML(stage.copy)}</p><span class="ladder-link">Xem chặng ${icon("arrow", 12)}</span></a></div>`).join("")}</div><div class="ladder-axis" aria-hidden="true"><span>${icon("flag", 13)} Xuất phát</span><span>Tiến bộ qua từng cấp độ</span><span>${icon("trophy", 13)} Đích đến</span></div><div class="journey-outcome"><span>${icon("leaf", 20)}</span><div><strong>Mỗi bậc là một bước tiến của con</strong><p>Từ làm quen ngôn ngữ đến phản xạ, giao tiếp tự tin và nền tảng YCT vững chắc.</p></div>${htmlLink(`<span>Xem lộ trình chi tiết</span>${icon("arrow", 14)}`, "/lo-trinh", "arrow-link")}</div></div>`;
+  return `<div class="stairs" role="list" aria-label="Lộ trình bậc thang từ YCT1 đến YCT6">${stages.map((stage) => `<a role="listitem" class="stair level-${stage.level}" href="${levelPath(stage.level)}" aria-label="Xem lộ trình YCT${stage.level}: ${escapeHTML(stage.title)}">${panda(LEVEL_PANDA[stage.level], "stair-panda")}<div class="stair-block"><div class="stair-head"><strong>YCT${stage.level}</strong><img src="${courseBook(stage.level)}" alt="" loading="lazy"></div><p class="stair-phase">${escapeHTML(stage.phase)}</p><h3>${escapeHTML(stage.title)}</h3><p class="stair-copy">${escapeHTML(stage.copy)}</p><span class="stair-link">Xem chặng ${icon("arrow", 12)}</span></div></a>`).join("")}</div>
+  <div class="journey-outcome">${thing("trophy")}<div><strong>Mỗi bậc là một bước tiến của con</strong><p>Từ làm quen ngôn ngữ đến phản xạ, giao tiếp tự tin và nền tảng YCT vững chắc.</p></div>${htmlLink(`<span>Xem lộ trình chi tiết</span>${icon("arrow", 14)}`, "/lo-trinh", "button light")}</div>`;
 }
 
 function rhythmCards() {
-  return `<div class="learning-flow"><article><span class="flow-icon">${icon("book", 25)}</span><div><small>01</small><h3>Học</h3><p>Khám phá kiến thức qua Nghe, Nói, Đọc, Viết.</p></div></article><span class="flow-arrow">${icon("arrow", 20)}</span><article><span class="flow-icon orange">${icon("star", 25)}</span><div><small>02</small><h3>Ôn tập</h3><p>Củng cố qua trò chơi và bài tập.</p></div></article><span class="flow-arrow">${icon("arrow", 20)}</span><article><span class="flow-icon blue">${icon("chart", 25)}</span><div><small>03</small><h3>Đánh giá</h3><p>Ghi nhận tiến bộ theo từng kỹ năng.</p></div></article></div>`;
+  const steps = [
+    { title: "Học", copy: "Khám phá kiến thức qua Nghe, Nói, Đọc, Viết." },
+    { title: "Ôn tập", copy: "Củng cố qua trò chơi và bài tập." },
+    { title: "Đánh giá", copy: "Ghi nhận tiến bộ theo từng kỹ năng." },
+  ];
+  return `<ol class="rhythm">${steps.map((step, index) => `<li>${scene(`buoc-${index + 1}`)}<div><h3>${step.title}</h3><p>${step.copy}</p></div></li>`).join("")}</ol>`;
+}
+
+function skillCards(copies) {
+  return `<div class="skill-cards">${[["nghenhac", "Nghe"], ["noi", "Nói"], ["doc", "Đọc"], ["viet", "Viết"]].map(([pose, name], index) => `<div class="skill-card">${panda(pose)}<strong>${name}</strong><span>${copies[index]}</span></div>`).join("")}</div>`;
 }
 
 function teacherCard(teacher, compact = false) {
@@ -224,7 +254,7 @@ function teacherShowcase(limit = 6) {
 }
 
 function finder() {
-  return `<div class="finder" data-finder><div class="finder-panel"><div class="finder-progress" aria-hidden="true"><span class="progress-dot active" data-progress="1"></span><span class="progress-dot" data-progress="2"></span></div><p class="finder-question" data-finder-question>Con đã từng học tiếng Trung chưa?</p><div class="choice-grid" data-finder-choices></div><div class="finder-result" data-finder-result aria-live="polite"></div></div><div class="finder-story"><figure class="finder-scene"><img src="/assets/brand/classroom-learning-v1.png" alt="Giáo viên và trẻ cùng học trong lớp nhỏ" loading="lazy"><figcaption><strong>Đồng hành cùng con</strong><span>Chọn đúng điểm bắt đầu</span></figcaption></figure><div class="finder-steps"><div class="mini-step"><span class="mini-step-number">01</span><div><h3>Nền tảng</h3><p>Đã học hay chưa</p></div></div><div class="mini-step"><span class="mini-step-number">02</span><div><h3>Cấp độ</h3><p>YCT gần nhất</p></div></div><div class="mini-step"><span class="mini-step-number">03</span><div><h3>Lớp học</h3><p>Theo độ tuổi và lịch học</p></div></div></div></div></div>`;
+  return `<div class="finder" data-finder><div class="finder-panel">${panda("hoi", "finder-panda")}<div class="finder-progress" aria-hidden="true"><span class="progress-dot active" data-progress="1"></span><span class="progress-dot" data-progress="2"></span></div><p class="finder-question" data-finder-question>Con đã từng học tiếng Trung chưa?</p><div class="choice-grid" data-finder-choices></div><div class="finder-result" data-finder-result aria-live="polite"></div></div><div class="finder-story"><figure class="finder-scene"><img src="/assets/brand/classroom-learning-v1.webp" alt="Giáo viên và trẻ cùng học trong lớp nhỏ" loading="lazy"><figcaption><strong>Đồng hành cùng con</strong><span>Chọn đúng điểm bắt đầu</span></figcaption></figure><div class="finder-steps"><div class="mini-step"><span class="mini-step-number">01</span><div><h3>Nền tảng</h3><p>Đã học hay chưa</p></div></div><div class="mini-step"><span class="mini-step-number">02</span><div><h3>Cấp độ</h3><p>YCT gần nhất</p></div></div><div class="mini-step"><span class="mini-step-number">03</span><div><h3>Lớp học</h3><p>Theo độ tuổi và lịch học</p></div></div></div></div></div>`;
 }
 
 function progressPreview() {
@@ -237,7 +267,7 @@ function priceCards() {
 
 function schedulePage() {
   return shell(`${pageHero("LỊCH KHAI GIẢNG", "Lịch lớp Bamboo Chinese", "Các lớp YCT1–YCT6 sắp mở.", "曆")}
-    <section class="section schedule-section"><div class="container"><div class="schedule-intro"><div><p class="eyebrow">LỚP SẮP MỞ</p><h2>Chọn lịch học<br>phù hợp.</h2></div><div class="schedule-intro-note"><span>${icon("calendar", 23)}</span><p>Lọc theo ngày, cơ sở và giáo viên.</p></div></div>
+    <section class="section schedule-section"><div class="container"><div class="schedule-intro"><div><p class="eyebrow">LỚP SẮP MỞ</p><h2>Chọn lịch học<br>phù hợp.</h2></div><div class="schedule-intro-note">${thing("spiral_calendar")}<p>Lọc theo ngày, cơ sở và giáo viên.</p></div></div>
       <div class="schedule-board" data-schedule-board>
         <div class="schedule-filters" aria-label="Bộ lọc lịch khai giảng">
           <label><span>Từ ngày</span><div class="schedule-control">${icon("calendar", 15)}<input type="date" data-schedule-from></div></label>
@@ -246,7 +276,7 @@ function schedulePage() {
           <label><span>Giáo viên</span><div class="schedule-control">${icon("graduation", 15)}<select data-schedule-teacher><option value="all">Tất cả giáo viên</option></select></div></label>
           <button class="button primary schedule-reset" type="button" data-schedule-reset>${icon("arrow", 14)}<span>Đặt lại</span></button>
         </div>
-        <div class="schedule-content" data-schedule-content><div class="schedule-loading"><span>${icon("calendar", 26)}</span><strong>Đang cập nhật lịch lớp…</strong></div></div>
+        <div class="schedule-content" data-schedule-content><div class="schedule-loading">${panda("dibo")}<strong>Đang cập nhật lịch lớp…</strong></div></div>
         <p class="schedule-count" data-schedule-count></p>
       </div>
     </div></section>
@@ -255,7 +285,7 @@ function schedulePage() {
       <details><summary>Chưa có khung giờ phù hợp?</summary><p>Gửi khung giờ mong muốn để Bamboo tư vấn lớp gần nhất.</p></details>
       <details><summary>Trực tuyến và trực tiếp khác nhau thế nào?</summary><p>Cùng lộ trình YCT, khác sĩ số và cách tổ chức lớp.</p></details>
     </div></div></section>
-    <section class="section compact"><div class="container"><div class="cta-banner"><p class="eyebrow">CHƯA THẤY LỊCH PHÙ HỢP?</p><h2>Gửi khung giờ mong muốn.</h2>${htmlLink(`${icon("message", 16)}<span>Tìm lớp cho con</span>`, "/tim-lop-cho-con", "button light")}</div></div></section>`);
+    <section class="section compact"><div class="container">${ctaBanner("CHƯA THẤY LỊCH PHÙ HỢP?", "Gửi khung giờ mong muốn.", htmlLink(`${icon("message", 16)}<span>Tìm lớp cho con</span>`, "/tim-lop-cho-con", "button light"))}</div></section>`);
 }
 
 function parseScheduleCsv(csv) {
@@ -299,7 +329,7 @@ function scheduleStatusLabel(status) {
 }
 
 function scheduleTable(rows) {
-  if (!rows.length) return `<div class="schedule-empty"><span>${icon("calendar", 28)}</span><h3>Lịch mới đang được cập nhật</h3><p>Chưa có lớp phù hợp với bộ lọc hiện tại.</p>${link("Tìm lớp theo nhu cầu", "/tim-lop-cho-con", "button primary")}</div>`;
+  if (!rows.length) return `<div class="schedule-empty">${panda("ngoi")}<h3>Lịch mới đang được cập nhật</h3><p>Chưa có lớp phù hợp với bộ lọc hiện tại.</p>${link("Tìm lớp theo nhu cầu", "/tim-lop-cho-con", "button primary")}</div>`;
   return `<div class="schedule-table-wrap"><table class="schedule-table"><thead><tr><th>Khóa học</th><th>Địa điểm</th><th>Mã lớp</th><th>Giáo viên</th><th>Lịch học</th><th>Ngày khai giảng</th><th>Trạng thái</th><th>Đăng ký</th></tr></thead><tbody>${rows.map((row) => {
     const classCode = row["Mã lớp"];
     const courseName = row["Khóa học"];
@@ -310,14 +340,15 @@ function scheduleTable(rows) {
 
 function home() {
   return shell(`
-    <section class="hero"><div class="container"><div class="hero-grid"><div class="hero-copy"><p class="hero-badge">${icon("star", 14)} TIẾNG TRUNG CHO TRẺ 6-12 TUỔI</p><h1>Học là vui.<br><span>Vui là nhớ.</span></h1><p class="lede">Lộ trình YCT1–YCT6 phát triển đồng đều Nghe, Nói, Đọc, Viết.</p><div class="hero-actions">${htmlLink(`${icon("message", 17)}<span>Tìm lớp cho con</span>`, "/tim-lop-cho-con", "button primary")}${htmlLink(`<span>Khám phá khóa học</span>${icon("arrow", 15)}`, "/lo-trinh", "button secondary")}</div></div><div class="hero-visual"><img src="/assets/brand/cover.jpg" alt="Học sinh Bamboo Chinese học cùng giáo trình YCT" loading="eager"></div></div><div class="hero-bottom"><div class="hero-benefits"><div>${icon("users", 19)}<span><strong>Lớp nhỏ</strong>6–8 bạn</span></div><div>${icon("book", 19)}<span><strong>Giáo trình</strong>YCT chuẩn</span></div><div>${icon("chart", 19)}<span><strong>Tiến bộ</strong>Theo từng chặng</span></div><div>${icon("graduation", 19)}<span><strong>Giáo viên</strong>Thông tin đầy đủ</span></div></div><p class="hero-note"><span></span>Phát triển bởi MXiao Chinese</p></div></div></section>
+    <section class="hero"><div class="container hero-grid"><div class="hero-copy"><p class="hero-badge">TIẾNG TRUNG CHO TRẺ 6-12 TUỔI</p><h1 class="sticker">Học là vui.<br><span>Vui là nhớ.</span></h1><p class="lede">Lộ trình YCT1–YCT6 phát triển đồng đều Nghe, Nói, Đọc, Viết.</p><div class="hero-actions">${link("Tìm lớp cho con", "/tim-lop-cho-con", "button primary")}${link("Khám phá khóa học", "/lo-trinh", "button light")}</div></div><div class="hero-friends"><button class="hero-panda" type="button" data-greeting title="Bấm vào Trúc Trúc để xem lời chào khác"><span class="speech" aria-live="polite" data-greeting-text></span>${panda("chao2", "", "eager")}</button>${panda("ban_vui", "hero-friend left", "eager")}${panda("anh_chao", "hero-friend right", "eager")}</div></div></section>
+    <section class="hero-facts"><div class="container"><div class="facts"><div>${thing("school")}<span><strong>Lớp nhỏ</strong>6–8 bạn</span></div><div>${thing("books")}<span><strong>Giáo trình</strong>YCT chuẩn</span></div><div>${thing("chart_increasing")}<span><strong>Tiến bộ</strong>Theo từng chặng</span></div><div>${thing("graduation_cap")}<span><strong>Giáo viên</strong>Thông tin đầy đủ</span></div></div><p class="hero-note">Phát triển bởi MXiao Chinese</p></div></section>
     <section class="section course-section"><div class="container"><div class="split-heading"><div><p class="eyebrow">LỘ TRÌNH PHÁT TRIỂN YCT1–YCT6</p><h2>Mỗi cấp độ,<br>một bước tiến của con.</h2></div><p>Sáu cấp độ từ làm quen đến giao tiếp tự tin.</p></div>${developmentJourney()}</div></section>
-    <section class="schedule-home"><div class="container"><div class="schedule-home-card"><span class="schedule-home-icon">${icon("calendar", 28)}</span><div><p class="eyebrow">LỊCH KHAI GIẢNG</p><h2>Chọn lịch học phù hợp.</h2><p>Xem các lớp sắp mở theo cấp độ và khung giờ.</p></div>${htmlLink(`<span>Xem lịch khai giảng</span>${icon("arrow", 14)}`, "/lich-khai-giang", "button light")}</div></div></section>
-    <section class="method-section"><div class="container"><div class="split-heading light"><div><p class="eyebrow">CÁCH BAMBOO DẠY</p><h2>Ba bước giúp con học chắc và tiến bộ đều.</h2></div>${link("Xem phương pháp học", "/cach-bamboo-day", "text-link-light")}</div>${rhythmCards()}</div></section>
+    <section class="schedule-home"><div class="container schedule-home-grid"><a class="poster" href="/tim-lop-cho-con"><img src="/assets/brand/cover.webp" width="1600" height="703" alt="Học sinh Bamboo Chinese học cùng giáo trình YCT" loading="lazy"></a><div class="schedule-home-card">${thing("spiral_calendar")}<p class="eyebrow">LỊCH KHAI GIẢNG</p><h2>Chọn lịch học phù hợp.</h2><p>Xem các lớp sắp mở theo cấp độ và khung giờ.</p>${htmlLink(`<span>Xem lịch khai giảng</span>${icon("arrow", 14)}`, "/lich-khai-giang", "button primary")}</div></div></section>
+    <section class="method-section"><div class="container"><div class="split-heading"><div><p class="eyebrow">CÁCH BAMBOO DẠY</p><h2>Ba bước giúp con học chắc và tiến bộ đều.</h2></div>${link("Xem phương pháp học", "/cach-bamboo-day", "button light")}</div>${rhythmCards()}</div></section>
     <section class="section finder-section"><div class="container"><div class="section-heading"><p class="eyebrow">TÌM ĐIỂM BẮT ĐẦU</p><h2>Con nên bắt đầu ở YCT nào?</h2><p class="lede">Chọn theo độ tuổi và nền tảng của con.</p></div>${finder()}</div></section>
     <section class="teacher-section"><div class="container"><div class="split-heading"><div><p class="eyebrow">ĐỘI NGŨ GIÁO VIÊN</p><h2>Giáo viên tận tâm,<br>chuyên môn vững vàng.</h2></div><p>Xem kinh nghiệm, chứng chỉ và thế mạnh giảng dạy.</p></div>${teacherShowcase(6)}<div class="section-action">${htmlLink(`<span>Xem toàn bộ giáo viên</span>${icon("arrow", 14)}`, "/giao-vien", "button secondary")}</div></div></section>
-    <section class="value-strip"><div class="container value-grid"><div>${icon("headphones", 22)}<span><strong>Nghe</strong>Làm quen âm thanh</span></div><div>${icon("message", 22)}<span><strong>Nói</strong>Tăng phản xạ</span></div><div>${icon("book", 22)}<span><strong>Đọc</strong>Hiểu nội dung</span></div><div>${icon("pen", 22)}<span><strong>Viết</strong>Nhớ mặt chữ</span></div></div></section>
-    <section class="section compact"><div class="container"><div class="cta-banner"><p class="eyebrow">BẮT ĐẦU CÙNG BAMBOO</p><h2>Chưa chắc con nên học khóa nào?</h2>${htmlLink(`${icon("message", 16)}<span>Tìm lớp cho con</span>`, "/tim-lop-cho-con", "button light")}</div></div></section>`);
+    <section class="section skills-section"><div class="container">${skillCards(["Làm quen âm thanh", "Tăng phản xạ", "Hiểu nội dung", "Nhớ mặt chữ"])}</div></section>
+    <section class="section compact"><div class="container">${ctaBanner("BẮT ĐẦU CÙNG BAMBOO", "Chưa chắc con nên học khóa nào?", htmlLink(`${icon("message", 16)}<span>Tìm lớp cho con</span>`, "/tim-lop-cho-con", "button light"))}</div></section>`);
 }
 
 function learningPath() {
@@ -327,11 +358,15 @@ function learningPath() {
     <section class="section"><div class="container"><div class="section-heading"><p class="eyebrow">SO SÁNH NHANH</p><h2>Thông tin chính của từng cấp độ.</h2></div><div class="compare-grid">${courses.map((course) => `<article class="compare-card"><h3>YCT${course.level}</h3><dl><dt>Tổng số buổi</dt><dd>${course.duration.totalSessions}</dd><dt>Ôn tập</dt><dd>${course.duration.reviewSessions} buổi</dd><dt>Đánh giá</dt><dd>${course.duration.assessmentSessions} buổi</dd></dl></article>`).join("")}</div></div></section>
     <section class="section soft"><div class="container"><div class="section-heading center"><p class="eyebrow">CẤU TRÚC CHƯƠNG TRÌNH</p><h2>Học – Ôn tập – Đánh giá</h2></div>${rhythmCards()}</div></section>
     <section class="section"><div class="container"><div class="section-heading"><p class="eyebrow">HỌC PHÍ</p><h2>Thông tin giá theo từng cấp độ.</h2></div>${priceCards()}</div></section>
-    <section class="section compact"><div class="container"><div class="cta-banner"><p class="eyebrow">CẦN THÊM GỢI Ý?</p><h2>Tìm lớp phù hợp với nền tảng hiện tại của con.</h2>${link("Tìm lớp cho con", "/tim-lop-cho-con", "button light")}</div></div></section>`);
+    <section class="section compact"><div class="container">${ctaBanner("CẦN THÊM GỢI Ý?", "Tìm lớp phù hợp với nền tảng hiện tại của con.", link("Tìm lớp cho con", "/tim-lop-cho-con", "button light"))}</div></section>`);
 }
 
 function curriculumSessions(course) {
-  return `<ol class="curriculum-list">${course.curriculum.map((session) => `<li class="session"><span class="session-number">Buổi ${session.session}</span><div class="session-title"><span lang="zh">${escapeHTML(session.titleZh)}</span><strong>${escapeHTML(session.titleVi)}</strong></div></li>`).join("")}</ol>`;
+  const counts = { review: 0, assessment: 0 };
+  return `<ol class="session-grid">${course.curriculum.map((session) => {
+    const numbered = { ...session, reviewNumber: session.type === "review" ? ++counts.review : 0, assessmentNumber: session.type === "assessment" ? ++counts.assessment : 0 };
+    return `<li class="session-card ${session.type}">${scene(sessionScene(course.level, numbered))}<div><span class="session-number">Buổi ${session.session}</span><p lang="zh">${escapeHTML(session.titleZh)}</p><strong>${escapeHTML(session.titleVi)}</strong></div></li>`;
+  }).join("")}</ol>`;
 }
 
 function coursePage(course) {
@@ -348,33 +383,33 @@ function coursePage(course) {
     "Dễ theo dõi nội dung đã học",
   ];
   return shell(`<div class="course-detail level-${course.level}">
-    <section class="course-detail-hero"><div class="container"><div class="breadcrumb">${link("Trang chủ", "/")}<span>›</span>${link("Khóa học", "/lo-trinh")}<span>›</span><span>YCT${course.level}</span></div><div class="course-detail-hero-grid"><div class="course-detail-hero-copy"><p class="eyebrow">LỘ TRÌNH TIẾNG TRUNG TRẺ EM</p><h1>Khóa học YCT${course.level}</h1><p class="lede">${course.duration.totalSessions} buổi phát triển Nghe – Nói – Đọc – Viết.</p><div class="course-actions">${htmlLink(`${icon("calendar", 16)}<span>Xem lịch khai giảng</span>`, "/lich-khai-giang", "button primary")}${link("Tìm lớp cho con", "/tim-lop-cho-con", "button secondary")}</div></div><div class="course-book-visual"><span class="book-standard">GIÁO TRÌNH CHUẨN</span><span class="book-level">YCT${course.level}</span><img src="${courseBook(course.level)}" alt="Giáo trình YCT${course.level}" loading="eager"></div></div></div></section>
+    <section class="course-detail-hero"><div class="container"><div class="breadcrumb">${link("Trang chủ", "/")}<span>›</span>${link("Khóa học", "/lo-trinh")}<span>›</span><span>YCT${course.level}</span></div><div class="course-detail-hero-grid"><div class="course-detail-hero-copy"><p class="eyebrow">LỘ TRÌNH TIẾNG TRUNG TRẺ EM</p><h1>Khóa học YCT${course.level}</h1><p class="lede">${course.duration.totalSessions} buổi phát triển Nghe – Nói – Đọc – Viết.</p><div class="course-actions">${htmlLink(`${icon("calendar", 16)}<span>Xem lịch khai giảng</span>`, "/lich-khai-giang", "button primary")}${link("Tìm lớp cho con", "/tim-lop-cho-con", "button secondary")}</div></div><div class="course-book-visual"><span class="book-standard">GIÁO TRÌNH CHUẨN</span>${panda(LEVEL_PANDA[course.level], "book-panda", "eager")}<img class="book-cover" src="${courseBook(course.level)}" alt="Giáo trình YCT${course.level}" loading="eager"></div></div></div></section>
     <section class="course-overview"><div class="container"><div class="course-section-title"><p class="eyebrow">TỔNG QUAN</p><h2>Thông tin khóa học</h2></div><div class="course-detail-layout"><div class="course-main-column">
-      <article class="course-panel course-info-panel"><h3>Điểm bắt đầu và kết quả sau khóa học</h3><div class="course-stat-grid"><div><span class="course-stat-icon">${icon("flag", 18)}</span><small>TRƯỚC KHÓA HỌC</small><strong>${escapeHTML(entry)}</strong></div><div><span class="course-stat-icon">${icon("trophy", 18)}</span><small>SAU KHÓA HỌC</small><strong>${escapeHTML(outcome)}</strong></div><div><span class="course-stat-icon">${icon("calendar", 18)}</span><small>SỐ BUỔI</small><strong>${course.duration.totalSessions} buổi</strong></div><div><span class="course-stat-icon">${icon("users", 18)}</span><small>SĨ SỐ</small><strong>${course.classSize.maxOnline}–${course.classSize.maxOffline} bạn</strong></div></div><div class="course-skills"><p>BỐN KỸ NĂNG TRONG KHÓA HỌC</p><div><span>${icon("headphones", 14)} Nghe</span><span>${icon("message", 14)} Nói</span><span>${icon("book", 14)} Đọc</span><span>${icon("pen", 14)} Viết</span></div></div></article>
+      <article class="course-panel course-info-panel"><h3>Điểm bắt đầu và kết quả sau khóa học</h3><div class="course-stat-grid"><div>${thing("backpack")}<small>TRƯỚC KHÓA HỌC</small><strong>${escapeHTML(entry)}</strong></div><div>${thing("trophy")}<small>SAU KHÓA HỌC</small><strong>${escapeHTML(outcome)}</strong></div><div>${thing("spiral_calendar")}<small>SỐ BUỔI</small><strong>${course.duration.totalSessions} buổi</strong></div><div>${thing("school")}<small>SĨ SỐ</small><strong>${course.classSize.maxOnline}–${course.classSize.maxOffline} bạn</strong></div></div><div class="course-skills"><p>BỐN KỸ NĂNG TRONG KHÓA HỌC</p><div><span>${thing("headphone")} Nghe</span><span>${thing("speech_balloon")} Nói</span><span>${thing("open_book")} Đọc</span><span>${thing("pencil")} Viết</span></div></div></article>
       <article class="course-price-card course-price-mobile promo-price${initialPromoState()}" ${promoAttributes(course)}><p data-promo-label>HỌC PHÍ ƯU ĐÃI</p><del data-original-price>${formatPrice(course.pricing.listPrice)}</del><strong data-current-price>${formatPrice(discountedPrice(course))}</strong>${promoClock("course-promo-clock")}${htmlLink(`<span>Nhận tư vấn khóa học</span>${icon("arrow", 14)}`, "/tim-lop-cho-con", "button light full")}</article>
-      <article class="course-panel course-highlights"><h3>Điểm nổi bật</h3><div class="highlight-list">${highlights.map((item) => `<div>${icon("check", 14)}<span>${escapeHTML(item)}</span></div>`).join("")}</div></article>
-      <article class="course-panel course-curriculum"><div class="course-panel-heading"><div><p class="eyebrow">NỘI DUNG YCT${course.level}</p><h3>Lộ trình buổi học</h3></div><span>${course.duration.totalSessions} BUỔI</span></div>${curriculumSessions(course)}</article>
-    </div><aside class="course-side-column"><article class="course-price-card promo-price${initialPromoState()}" ${promoAttributes(course)}><p data-promo-label>HỌC PHÍ ƯU ĐÃI</p><del data-original-price>${formatPrice(course.pricing.listPrice)}</del><strong data-current-price>${formatPrice(discountedPrice(course))}</strong>${promoClock("course-promo-clock")}${htmlLink(`<span>Nhận tư vấn khóa học</span>${icon("arrow", 14)}`, "/tim-lop-cho-con", "button light full")}</article><article class="course-panel course-gifts"><p class="eyebrow">ĐI KÈM KHÓA HỌC</p><h3>Giáo trình và học cụ</h3><div class="gift-list"><div>${icon("check", 14)}<span>Giáo trình chuẩn YCT${course.level}</span></div><div>${icon("check", 14)}<span>Vở viết chữ Hán và dụng cụ học tập</span></div><div>${icon("check", 14)}<span>Tài liệu ôn tập</span></div><div>${icon("check", 14)}<span>Phản hồi học tập</span></div></div></article><article class="course-panel course-commitment"><span class="commitment-icon">${icon("shield", 24)}</span><div><h3>Theo sát từng buổi học</h3><p>Giáo viên ghi nhận nội dung con đã học trong suốt khóa.</p></div></article></aside></div></div></section>
-    <section class="course-method"><div class="container course-method-grid"><div><p class="eyebrow">CÁCH BAMBOO DẠY</p><h2>Học qua tương tác và thực hành.</h2><p class="lede">Mỗi buổi ${course.duration.minutesPerSession || 90} phút tạo cơ hội để trẻ nghe, nói, đọc và viết ngay trong lớp nhỏ.</p>${link("Xem phương pháp học", "/cach-bamboo-day", "button secondary")}</div><div class="method-chip-grid"><div>${icon("headphones", 22)}<span><strong>Nghe</strong>Nhận diện âm thanh</span></div><div>${icon("message", 22)}<span><strong>Nói</strong>Tăng phản xạ</span></div><div>${icon("book", 22)}<span><strong>Đọc</strong>Hiểu chủ đề</span></div><div>${icon("pen", 22)}<span><strong>Viết</strong>Nhớ mặt chữ</span></div></div></div></section>
-    <section class="section course-faq-section"><div class="container"><div class="course-section-title"><p class="eyebrow">GIẢI ĐÁP</p><h2>Câu hỏi thường gặp về YCT${course.level}</h2></div><div class="course-faq-list"><details open><summary>Khóa YCT${course.level} phù hợp với ai?</summary><p>Khóa học phù hợp với trẻ 6–12 tuổi và ${escapeHTML(entry.toLowerCase())}.</p></details><details><summary>Khóa học có bao nhiêu buổi?</summary><p>Khóa YCT${course.level} gồm ${course.duration.totalSessions} buổi, mỗi buổi ${course.duration.minutesPerSession || 90} phút.</p></details><details><summary>Sĩ số lớp được tổ chức như thế nào?</summary><p>Lớp trực tuyến tối đa ${course.classSize.maxOnline} bạn; lớp trực tiếp tối đa ${course.classSize.maxOffline} bạn để giáo viên có thời gian tương tác với từng trẻ.</p></details><details><summary>Con sẽ học bằng tài liệu gì?</summary><p>Trẻ học theo giáo trình chuẩn YCT${course.level}, cùng học cụ và tài liệu ôn tập phù hợp với chương trình.</p></details></div></div></section>
+      <article class="course-panel course-highlights"><h3>Điểm nổi bật</h3><div class="highlight-list">${highlights.map((item) => `<div>${thing("check_mark_button")}<span>${escapeHTML(item)}</span></div>`).join("")}</div></article>
+    </div><aside class="course-side-column"><article class="course-price-card promo-price${initialPromoState()}" ${promoAttributes(course)}><p data-promo-label>HỌC PHÍ ƯU ĐÃI</p><del data-original-price>${formatPrice(course.pricing.listPrice)}</del><strong data-current-price>${formatPrice(discountedPrice(course))}</strong>${promoClock("course-promo-clock")}${htmlLink(`<span>Nhận tư vấn khóa học</span>${icon("arrow", 14)}`, "/tim-lop-cho-con", "button light full")}</article><article class="course-panel course-gifts"><p class="eyebrow">ĐI KÈM KHÓA HỌC</p><h3>Giáo trình và học cụ</h3><div class="gift-list"><div>${thing("books")}<span>Giáo trình chuẩn YCT${course.level}</span></div><div>${thing("pencil")}<span>Vở viết chữ Hán và dụng cụ học tập</span></div><div>${thing("memo")}<span>Tài liệu ôn tập</span></div><div>${thing("speech_balloon")}<span>Phản hồi học tập</span></div></div></article><article class="course-panel course-commitment">${thing("heart_with_ribbon")}<div><h3>Theo sát từng buổi học</h3><p>Giáo viên ghi nhận nội dung con đã học trong suốt khóa.</p></div></article></aside></div></div></section>
+    <section class="section course-curriculum"><div class="container"><div class="split-heading"><div><p class="eyebrow">NỘI DUNG YCT${course.level}</p><h2>Lộ trình buổi học</h2></div><span class="session-total">${course.duration.totalSessions} BUỔI</span></div>${curriculumSessions(course)}</div></section>
+    <section class="course-method"><div class="container course-method-grid"><div><p class="eyebrow">CÁCH BAMBOO DẠY</p><h2>Học qua tương tác và thực hành.</h2><p class="lede">Mỗi buổi ${course.duration.minutesPerSession || 90} phút tạo cơ hội để trẻ nghe, nói, đọc và viết ngay trong lớp nhỏ.</p>${link("Xem phương pháp học", "/cach-bamboo-day", "button secondary")}</div>${skillCards(["Nhận diện âm thanh", "Tăng phản xạ", "Hiểu chủ đề", "Nhớ mặt chữ"])}</div></section>
+    <section class="section course-faq-section"><div class="container"><div class="course-section-title"><p class="eyebrow">GIẢI ĐÁP</p><h2>Câu hỏi thường gặp về YCT${course.level}</h2></div><div class="course-faq-list">${panda("hoi", "faq-panda")}<details open><summary>Khóa YCT${course.level} phù hợp với ai?</summary><p>Khóa học phù hợp với trẻ 6–12 tuổi và ${escapeHTML(entry.charAt(0).toLowerCase() + entry.slice(1))}.</p></details><details><summary>Khóa học có bao nhiêu buổi?</summary><p>Khóa YCT${course.level} gồm ${course.duration.totalSessions} buổi, mỗi buổi ${course.duration.minutesPerSession || 90} phút.</p></details><details><summary>Sĩ số lớp được tổ chức như thế nào?</summary><p>Lớp trực tuyến tối đa ${course.classSize.maxOnline} bạn; lớp trực tiếp tối đa ${course.classSize.maxOffline} bạn để giáo viên có thời gian tương tác với từng trẻ.</p></details><details><summary>Con sẽ học bằng tài liệu gì?</summary><p>Trẻ học theo giáo trình chuẩn YCT${course.level}, cùng học cụ và tài liệu ôn tập phù hợp với chương trình.</p></details></div></div></section>
     <section class="course-teachers"><div class="container"><div class="split-heading"><div><p class="eyebrow">GIÁO VIÊN</p><h2>Đội ngũ đồng hành cùng con.</h2></div>${link("Xem toàn bộ giáo viên", "/giao-vien", "button secondary")}</div>${teacherShowcase(3)}</div></section>
-    <section class="section course-lead"><div class="container"><div class="course-section-title"><p class="eyebrow">ĐĂNG KÝ TƯ VẤN</p><h2>Nhận tư vấn về YCT${course.level}</h2></div><div class="course-lead-grid"><div class="course-lead-copy"><span>${icon("leaf", 26)}</span><h3>Chọn đúng điểm bắt đầu.</h3><p>Theo độ tuổi, nền tảng và hình thức học.</p><div class="course-nav">${previous ? `<a class="course-nav-card" href="${levelPath(previous.level)}"><small>Khóa trước</small><strong>← YCT${previous.level}</strong></a>` : `<a class="course-nav-card" href="/lo-trinh"><small>Điểm bắt đầu</small><strong>Tổng quan lộ trình</strong></a>`}${next ? `<a class="course-nav-card next" href="${levelPath(next.level)}"><small>Khóa tiếp theo</small><strong>YCT${next.level} →</strong></a>` : `<a class="course-nav-card next" href="/lo-trinh"><small>Hoàn thành</small><strong>Xem toàn bộ lộ trình</strong></a>`}</div></div>${contactForm()}</div></div></section>
+    <section class="section course-lead"><div class="container"><div class="course-section-title"><p class="eyebrow">ĐĂNG KÝ TƯ VẤN</p><h2>Nhận tư vấn về YCT${course.level}</h2></div><div class="course-lead-grid"><div class="course-lead-copy">${panda("lungvay")}<h3>Chọn đúng điểm bắt đầu.</h3><p>Theo độ tuổi, nền tảng và hình thức học.</p><div class="course-nav">${previous ? `<a class="course-nav-card" href="${levelPath(previous.level)}"><small>Khóa trước</small><strong>← YCT${previous.level}</strong></a>` : `<a class="course-nav-card" href="/lo-trinh"><small>Điểm bắt đầu</small><strong>Tổng quan lộ trình</strong></a>`}${next ? `<a class="course-nav-card next" href="${levelPath(next.level)}"><small>Khóa tiếp theo</small><strong>YCT${next.level} →</strong></a>` : `<a class="course-nav-card next" href="/lo-trinh"><small>Hoàn thành</small><strong>Xem toàn bộ lộ trình</strong></a>`}</div></div>${contactForm()}</div></div></section>
   </div>`);
 }
 
 function editorialPage(kind) {
-  if (kind === "teach") return shell(`${pageHero("CÁCH BAMBOO DẠY", "Học thế nào tại Bamboo?", "Học, ôn tập và đánh giá theo từng cấp độ.", "學")}<section class="section"><div class="container"><div class="section-heading"><p class="eyebrow">MỘT BUỔI HỌC</p><h2>Tương tác, thực hành và lặp lại.</h2></div><div class="editorial-grid"><article class="editorial-card"><div class="editorial-icon">${icon("headphones", 25)}</div><h3>Nghe và nói</h3><p>Nhận diện âm thanh, luyện phản xạ.</p></article><article class="editorial-card"><div class="editorial-icon">${icon("book", 25)}</div><h3>Đọc và viết</h3><p>Đọc hiểu và viết theo từng chủ đề.</p></article><article class="editorial-card"><div class="editorial-icon">${icon("users", 25)}</div><h3>Lớp nhỏ</h3><p>6 bạn trực tuyến, 8 bạn trực tiếp.</p></article></div></div></section><section class="section tint"><div class="container"><div class="section-heading center"><p class="eyebrow">NHỊP HỌC</p><h2>Học - Ôn tập - Đánh giá</h2></div>${rhythmCards()}</div></section><section class="section compact"><div class="container"><div class="cta-banner"><p class="eyebrow">BẮT ĐẦU TỪ ĐÂY</p><h2>Chọn lộ trình phù hợp cho con.</h2>${link("Tìm lớp cho con", "/tim-lop-cho-con", "button light")}</div></div></section>`);
-  if (kind === "progress") return shell(`${pageHero("TIẾN BỘ CỦA CON", "Tiến bộ của con", "Theo dõi nội dung học, ôn tập và bước tiếp theo.", "進")}<section class="section"><div class="container">${progressPreview()}</div></section><section class="section tint"><div class="container"><div class="section-heading center"><p class="eyebrow">BỐN KỸ NĂNG</p><h2>Tiến bộ qua từng chặng.</h2></div><div class="editorial-grid"><article class="editorial-card"><div class="number">01</div><h3>Nghe</h3><p>Tiếp nhận và củng cố nội dung.</p></article><article class="editorial-card"><div class="number">02</div><h3>Nói</h3><p>Thực hành và tăng phản xạ.</p></article><article class="editorial-card"><div class="number">03</div><h3>Đọc - Viết</h3><p>Phát triển theo lộ trình YCT.</p></article></div></div></section><section class="section compact"><div class="container"><div class="cta-banner"><p class="eyebrow">CẦN TƯ VẤN</p><h2>Chọn bước tiếp theo cho con.</h2>${link("Tìm lớp cho con", "/tim-lop-cho-con", "button light")}</div></div></section>`);
+  if (kind === "teach") return shell(`${pageHero("CÁCH BAMBOO DẠY", "Học thế nào tại Bamboo?", "Học, ôn tập và đánh giá theo từng cấp độ.", "學")}<section class="section"><div class="container"><div class="section-heading"><p class="eyebrow">MỘT BUỔI HỌC</p><h2>Tương tác, thực hành và lặp lại.</h2></div><div class="editorial-grid"><article class="editorial-card">${scene("thi-1")}<h3>Nghe và nói</h3><p>Nhận diện âm thanh, luyện phản xạ.</p></article><article class="editorial-card">${scene("4-2b")}<h3>Đọc và viết</h3><p>Đọc hiểu và viết theo từng chủ đề.</p></article><article class="editorial-card">${scene("4-1")}<h3>Lớp nhỏ</h3><p>6 bạn trực tuyến, 8 bạn trực tiếp.</p></article></div></div></section><section class="section tint"><div class="container"><div class="section-heading center"><p class="eyebrow">NHỊP HỌC</p><h2>Học - Ôn tập - Đánh giá</h2></div>${rhythmCards()}</div></section><section class="section compact"><div class="container">${ctaBanner("BẮT ĐẦU TỪ ĐÂY", "Chọn lộ trình phù hợp cho con.", link("Tìm lớp cho con", "/tim-lop-cho-con", "button light"))}</div></section>`);
+  if (kind === "progress") return shell(`${pageHero("TIẾN BỘ CỦA CON", "Tiến bộ của con", "Theo dõi nội dung học, ôn tập và bước tiếp theo.", "進")}<section class="section"><div class="container">${progressPreview()}</div></section><section class="section tint"><div class="container"><div class="section-heading center"><p class="eyebrow">BỐN KỸ NĂNG</p><h2>Tiến bộ qua từng chặng.</h2></div><div class="editorial-grid"><article class="editorial-card">${scene("6-3")}<h3>Nghe</h3><p>Tiếp nhận và củng cố nội dung.</p></article><article class="editorial-card">${scene("1-2")}<h3>Nói</h3><p>Thực hành và tăng phản xạ.</p></article><article class="editorial-card">${scene("4-2")}<h3>Đọc - Viết</h3><p>Phát triển theo lộ trình YCT.</p></article></div></div></section><section class="section compact"><div class="container">${ctaBanner("CẦN TƯ VẤN", "Chọn bước tiếp theo cho con.", link("Tìm lớp cho con", "/tim-lop-cho-con", "button light"))}</div></section>`);
   return shell(`${pageHero("VỀ BAMBOO", "Bamboo Chinese là gì?", "Tiếng Trung cho trẻ 6-12 tuổi, phát triển bởi MXiao Chinese.", "竹")}<section class="section"><div class="container about-grid"><div class="about-image"><img src="/assets/brand-visual-reference.png" alt="Không gian hình ảnh Bamboo Chinese" loading="lazy"></div><div class="about-copy"><p class="eyebrow">BAMBOO CHINESE × MXIAO CHINESE</p><h2>Chuyên môn vững vàng, trải nghiệm dành riêng cho trẻ.</h2><p>Lộ trình YCT liền mạch, lớp nhỏ và phương pháp phù hợp với lứa tuổi.</p>${link("Xem lộ trình YCT", "/lo-trinh", "button primary")}</div></div></section><section class="section tint"><div class="container"><div class="section-heading center"><p class="eyebrow">KHÔNG GIAN BAMBOO</p><h2>Không gian tươi sáng, ấm áp và gần gũi với trẻ.</h2></div></div></section>`);
 }
 
 function parentCorner() {
   const categories = ["Bắt đầu học tiếng Trung", "Tìm hiểu về YCT", "Đồng hành cùng con", "Theo dõi tiến bộ"];
-  return shell(`${pageHero("GÓC PHỤ HUYNH", "Những điều phụ huynh muốn biết", "Các chủ đề để gia đình bắt đầu tìm hiểu trước khi chọn lộ trình cho con.", "家")}<section class="section"><div class="container"><div class="article-categories">${categories.map((category, index) => `<div class="category-card"><span>0${index + 1}</span><h3>${category}</h3></div>`).join("")}</div></div></section><section class="section tint"><div class="container"><div class="section-heading center"><p class="eyebrow">NỘI DUNG ĐỒNG HÀNH</p><h2>Giải đáp điều gia đình quan tâm.</h2><p class="lede">Những chia sẻ ngắn gọn giúp phụ huynh hiểu YCT, chọn điểm bắt đầu và đồng hành cùng con trong quá trình học.</p></div><div class="cta-banner"><p class="eyebrow">ĐÃ SẴN SÀNG TÌM HIỂU?</p><h2>Khám phá lộ trình YCT1–YCT6.</h2>${link("Xem lộ trình", "/lo-trinh", "button light")}</div></div></section>`);
+  return shell(`${pageHero("GÓC PHỤ HUYNH", "Những điều phụ huynh muốn biết", "Các chủ đề để gia đình bắt đầu tìm hiểu trước khi chọn lộ trình cho con.", "家")}<section class="section"><div class="container"><div class="article-categories">${categories.map((category, index) => `<div class="category-card">${scene(["1-1", "thi-2b", "2-5b", "on-3"][index])}<h3>${category}</h3></div>`).join("")}</div></div></section><section class="section tint"><div class="container"><div class="section-heading center"><p class="eyebrow">NỘI DUNG ĐỒNG HÀNH</p><h2>Giải đáp điều gia đình quan tâm.</h2><p class="lede">Những chia sẻ ngắn gọn giúp phụ huynh hiểu YCT, chọn điểm bắt đầu và đồng hành cùng con trong quá trình học.</p></div>${ctaBanner("ĐÃ SẴN SÀNG TÌM HIỂU?", "Khám phá lộ trình YCT1–YCT6.", link("Xem lộ trình", "/lo-trinh", "button light"))}</div></section>`);
 }
 
 function articlePage() {
-  return shell(`${pageHero("BÀI VIẾT", "Bài viết cho phụ huynh", "Những nội dung giúp gia đình hiểu cách bắt đầu và đồng hành cùng hành trình tiếng Trung của con.", "文")}<section class="section"><div class="container not-found"><div><p class="eyebrow">BAMBOO CHINESE</p><h2>Bắt đầu từ điều phụ huynh quan tâm.</h2><p class="lede" style="margin:18px auto 0">Khám phá lộ trình và cách Bamboo tổ chức việc học trước khi chọn bước tiếp theo cho con.</p>${link("Xem cách Bamboo dạy", "/cach-bamboo-day", "button primary")}</div></div></section>`);
+  return shell(`${pageHero("BÀI VIẾT", "Bài viết cho phụ huynh", "Những nội dung giúp gia đình hiểu cách bắt đầu và đồng hành cùng hành trình tiếng Trung của con.", "文")}<section class="section"><div class="container not-found"><div>${panda("doc")}<p class="eyebrow">BAMBOO CHINESE</p><h2>Bắt đầu từ điều phụ huynh quan tâm.</h2><p class="lede" style="margin:18px auto 0">Khám phá lộ trình và cách Bamboo tổ chức việc học trước khi chọn bước tiếp theo cho con.</p>${link("Xem cách Bamboo dạy", "/cach-bamboo-day", "button primary")}</div></div></section>`);
 }
 
 function teachers(path) {
@@ -384,7 +419,7 @@ function teachers(path) {
     if (!teacher) return shell(`${pageHero("GIÁO VIÊN", "Không tìm thấy thông tin giáo viên", "Hãy quay lại danh sách để tiếp tục tìm hiểu đội ngũ giáo viên.", "師")}<section class="section compact"><div class="container section-action">${link("Về trang giáo viên", "/giao-vien", "button primary")}</div></section>`);
     return shell(`${pageHero("THÔNG TIN GIÁO VIÊN", teacher.name, teacher.role, "師")}<section class="section"><div class="container teacher-profile"><div class="teacher-profile-photo"><img src="${teacher.avatar}" alt="Giáo viên ${escapeHTML(teacher.name)}"></div><div class="teacher-profile-copy"><p class="eyebrow">KINH NGHIỆM VÀ THẾ MẠNH</p><h2>${escapeHTML(teacher.experience)}</h2><p class="lede">${escapeHTML(teacher.shortBio)}</p><div class="teacher-badges large">${teacher.badges.map((badge) => `<span>${escapeHTML(badge)}</span>`).join("")}</div><h3>Thế mạnh giảng dạy</h3><ul class="strength-list">${teacher.strengths.map((strength) => `<li>${icon("check", 13)} ${escapeHTML(strength)}</li>`).join("")}</ul>${link("Tìm lớp cho con", "/tim-lop-cho-con", "button primary")}</div></div></section><section class="section compact tint"><div class="container section-action">${link("← Xem toàn bộ giáo viên", "/giao-vien", "arrow-link")}</div></section>`);
   }
-  return shell(`${pageHero("ĐỘI NGŨ GIÁO VIÊN", "Người đồng hành cùng con", "Kinh nghiệm, chứng chỉ và thế mạnh giảng dạy.", "師")}<section class="section"><div class="container"><div class="split-heading"><div><p class="eyebrow">THÔNG TIN GIÁO VIÊN</p><h2>Tìm hiểu đội ngũ đồng hành cùng con.</h2></div><p>Kinh nghiệm và thế mạnh của từng giáo viên.</p></div><div class="teacher-grid">${teachersData.map((teacher) => teacherCard(teacher)).join("")}</div></div></section><section class="section compact"><div class="container"><div class="cta-banner"><p class="eyebrow">CẦN GỢI Ý LỚP HỌC?</p><h2>Chọn điểm bắt đầu cho con.</h2>${link("Tìm lớp cho con", "/tim-lop-cho-con", "button light")}</div></div></section>`);
+  return shell(`${pageHero("ĐỘI NGŨ GIÁO VIÊN", "Người đồng hành cùng con", "Kinh nghiệm, chứng chỉ và thế mạnh giảng dạy.", "師")}<section class="section"><div class="container"><div class="split-heading"><div><p class="eyebrow">THÔNG TIN GIÁO VIÊN</p><h2>Tìm hiểu đội ngũ đồng hành cùng con.</h2></div><p>Kinh nghiệm và thế mạnh của từng giáo viên.</p></div><div class="teacher-grid">${teachersData.map((teacher) => teacherCard(teacher)).join("")}</div></div></section><section class="section compact"><div class="container">${ctaBanner("CẦN GỢI Ý LỚP HỌC?", "Chọn điểm bắt đầu cho con.", link("Tìm lớp cho con", "/tim-lop-cho-con", "button light"))}</div></section>`);
 }
 
 function contactForm() {
@@ -396,31 +431,31 @@ function contactForm() {
 }
 
 function leadPage() {
-  return shell(`${pageHero("TÌM LỚP CHO CON", "Bắt đầu hành trình của con", "Chọn lớp theo độ tuổi và nền tảng tiếng Trung.", "始")}<section class="section"><div class="container form-layout"><div><p class="eyebrow">THÔNG TIN CẦN THIẾT</p><h2>Chọn lớp phù hợp cho con.</h2><div class="contact-list"><div class="contact-item"><span class="contact-icon">01</span><div><strong>Tuổi</strong><span>6-12 tuổi</span></div></div><div class="contact-item"><span class="contact-icon">02</span><div><strong>Nền tảng</strong><span>Đã học hoặc chưa</span></div></div><div class="contact-item"><span class="contact-icon">03</span><div><strong>Hình thức</strong><span>Trực tuyến hoặc trực tiếp</span></div></div></div></div>${contactForm()}</div></section>`);
+  return shell(`${pageHero("TÌM LỚP CHO CON", "Bắt đầu hành trình của con", "Chọn lớp theo độ tuổi và nền tảng tiếng Trung.", "始")}<section class="section"><div class="container form-layout"><div><p class="eyebrow">THÔNG TIN CẦN THIẾT</p><h2>Chọn lớp phù hợp cho con.</h2><div class="contact-list"><div class="contact-item">${thing("star")}<div><strong>Tuổi</strong><span>6-12 tuổi</span></div></div><div class="contact-item">${thing("open_book")}<div><strong>Nền tảng</strong><span>Đã học hoặc chưa</span></div></div><div class="contact-item">${thing("house_with_garden")}<div><strong>Hình thức</strong><span>Trực tuyến hoặc trực tiếp</span></div></div></div></div>${contactForm()}</div></section>`);
 }
 
 function contactPage() {
   const channels = [
-    { icon: "phone", label: "ĐIỆN THOẠI", value: "0877.271.760", href: "tel:0877271760" },
-    { icon: "envelope", label: "THƯ ĐIỆN TỬ", value: "bamboochinese.official@gmail.com", href: "mailto:bamboochinese.official@gmail.com" },
-    { icon: "location", label: "CƠ SỞ ĐỐNG ĐA", value: "A1 Ngõ 15, Phố Vĩnh Hồ, Đống Đa, Hà Nội" },
-    { icon: "location", label: "CƠ SỞ PHƯƠNG MAI", value: "Số 4, Ngách 19, Ngõ 167, Phố Phương Mai, Kim Liên, Hà Nội" },
-    { icon: "message", label: "MESSENGER", value: "Nhắn tin với MXiao", href: "https://m.me/mxiao.chinese" },
+    { thing: "telephone_receiver", label: "ĐIỆN THOẠI", value: "0877.271.760", href: "tel:0877271760" },
+    { thing: "envelope_with_arrow", label: "THƯ ĐIỆN TỬ", value: "bamboochinese.official@gmail.com", href: "mailto:bamboochinese.official@gmail.com" },
+    { thing: "round_pushpin", label: "CƠ SỞ ĐỐNG ĐA", value: "A1 Ngõ 15, Phố Vĩnh Hồ, Đống Đa, Hà Nội" },
+    { thing: "round_pushpin", label: "CƠ SỞ PHƯƠNG MAI", value: "Số 4, Ngách 19, Ngõ 167, Phố Phương Mai, Kim Liên, Hà Nội" },
+    { thing: "speech_balloon", label: "MESSENGER", value: "Nhắn tin với MXiao", href: "https://m.me/mxiao.chinese" },
   ];
   const channelCards = channels.map((item) => {
-    const body = `<span class="contact-channel-icon">${icon(item.icon, 20)}</span><span><small>${item.label}</small><strong>${item.value}</strong></span>`;
+    const body = `${thing(item.thing)}<span><small>${item.label}</small><strong>${item.value}</strong></span>`;
     return item.href ? `<a class="contact-channel-card" href="${item.href}"${item.href.startsWith("http") ? ' target="_blank" rel="noreferrer"' : ""}>${body}</a>` : `<div class="contact-channel-card">${body}</div>`;
   }).join("");
-  const contactTeam = ["thu-giang.png", "nguyen-ngoc-hoa.png", "nguyen-thi-tho.png"];
+  const contactTeam = ["thu-giang.webp", "nguyen-ngoc-hoa.webp", "nguyen-thi-tho.webp"];
   const consultationForm = `<form class="form-card contact-consultation-form" data-lead-form novalidate><input type="hidden" name="brand" value="bamboo"><input type="hidden" name="formType" value="contact-consultation"><input type="hidden" name="sourcePage" value="${escapeHTML(currentPath())}"><input class="honeypot" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><h3>Đăng ký tư vấn cùng Bamboo</h3><p>Để lại thông tin, Bamboo sẽ tư vấn khóa học phù hợp với nền tảng và mục tiêu của con.</p><p class="form-section-title">Thông tin liên hệ</p><div class="form-grid"><div class="field"><label for="contact-name">Họ và tên</label><input id="contact-name" name="parentName" autocomplete="name" required maxlength="80"></div><div class="field"><label for="contact-phone">Số điện thoại</label><input id="contact-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="20"></div><div class="field full"><label for="contact-email">Thư điện tử</label><input id="contact-email" name="email" type="email" autocomplete="email" maxlength="120"></div></div><p class="form-section-title contact-learning-title">Nhu cầu học tập</p><div class="form-grid"><div class="field"><label for="contact-level">Trình độ hiện tại</label><input id="contact-level" name="currentLevel" maxlength="120"></div><div class="field"><label for="contact-time">Khung giờ mong muốn</label><input id="contact-time" name="preferredTime" maxlength="120"></div><div class="field full"><label for="contact-goal">Mục tiêu học tập</label><textarea id="contact-goal" name="learningGoal" maxlength="500"></textarea></div></div><div class="form-error" data-form-error role="alert"></div><div class="form-success" data-form-success role="status">Bamboo đã nhận thông tin và sẽ sớm liên hệ.</div><button class="button primary full" type="submit">Gửi đăng ký tư vấn</button></form>`;
   const peopleCard = `<div class="contact-people-card"><div class="contact-people-photos">${contactTeam.map((photo, index) => `<img src="/assets/teachers/${photo}" alt="Giáo viên Bamboo ${index + 1}" loading="lazy">`).join("")}</div><div><p class="eyebrow">ĐỘI NGŨ ĐỒNG HÀNH</p><h3>Trao đổi trực tiếp với đội ngũ Bamboo</h3><p>Tư vấn từ 9h đến 21h mỗi ngày.</p></div>${link("Xem đội ngũ giáo viên", "/giao-vien", "arrow-link")}</div>`;
-  return shell(`<section class="contact-hero"><div class="container"><div class="breadcrumb">${link("Trang chủ", "/")}<span>›</span><span>Liên hệ</span></div><div class="contact-hero-grid"><div class="contact-hero-copy"><p class="eyebrow">LIÊN HỆ BAMBOO</p><h1>Cùng gia đình chọn đúng lớp cho con.</h1><p>Kết nối với Bamboo qua điện thoại, thư điện tử, mạng xã hội hoặc phiếu đăng ký tư vấn.</p><div class="contact-hero-actions"><a class="button primary" href="tel:0877271760">${icon("phone", 16)}<span>0877.271.760</span></a>${link("Đăng ký tư vấn", "#contact-form", "button secondary")}</div></div><div class="contact-hero-photo"><img src="/assets/brand/classroom-learning-v1.png" alt="Giáo viên đồng hành cùng các bạn nhỏ trong lớp tiếng Trung" loading="eager"><div><strong>Học cùng niềm vui</strong><span>Lớp nhỏ · Theo sát từng bạn</span></div></div></div></div></section>
+  return shell(`<section class="contact-hero"><div class="container"><div class="breadcrumb">${link("Trang chủ", "/")}<span>›</span><span>Liên hệ</span></div><div class="contact-hero-grid"><div class="contact-hero-copy"><p class="eyebrow">LIÊN HỆ BAMBOO</p><h1>Cùng gia đình chọn đúng lớp cho con.</h1><p>Kết nối với Bamboo qua điện thoại, thư điện tử, mạng xã hội hoặc phiếu đăng ký tư vấn.</p><div class="contact-hero-actions"><a class="button primary" href="tel:0877271760">${icon("phone", 16)}<span>0877.271.760</span></a>${link("Đăng ký tư vấn", "#contact-form", "button secondary")}</div></div><div class="contact-hero-photo"><img src="/assets/brand/classroom-learning-v1.webp" alt="Giáo viên đồng hành cùng các bạn nhỏ trong lớp tiếng Trung" loading="eager"><div><strong>Học cùng niềm vui</strong><span>Lớp nhỏ · Theo sát từng bạn</span></div></div></div></div></section>
     <section class="section contact-main-section"><div class="container"><div class="contact-main-grid"><div class="contact-channel-column"><div class="contact-channel-heading"><p class="eyebrow">KÊNH CHÍNH THỨC</p><h2>Liên hệ nhanh với Bamboo</h2></div><div class="contact-channel-list">${channelCards}</div>${peopleCard}</div><div id="contact-form">${consultationForm}</div></div></div></section>
     <section class="section contact-faq-section"><div class="container contact-faq-grid"><div><p class="eyebrow">GIẢI ĐÁP NHANH</p><h2>Những điều phụ huynh thường hỏi trước khi liên hệ</h2></div><div class="contact-faq-list"><details open><summary>Bamboo thường phản hồi đăng ký tư vấn trong bao lâu?</summary><p>Đội ngũ thường phản hồi trong khung giờ từ 9h đến 21h. Nếu gửi thông tin ngoài giờ, Bamboo sẽ liên hệ trong khung giờ làm việc tiếp theo.</p></details><details><summary>Có thể liên hệ với Bamboo bằng cách nào?</summary><p>Phụ huynh có thể gọi điện, gửi thư điện tử hoặc nhắn qua Messenger và Zalo chính thức của MXiao.</p></details><details><summary>Nếu chưa xác định rõ mục tiêu học thì có nên để lại thông tin không?</summary><p>Có. Phụ huynh chỉ cần chia sẻ tình hình hiện tại hoặc thời gian có thể học; đội ngũ tư vấn sẽ hỗ trợ xác định mục tiêu và gợi ý lộ trình phù hợp.</p></details></div></div></section>`);
 }
 
 function notFound() {
-  return shell(`<section class="not-found"><div><p class="eyebrow">BAMBOO CHINESE</p><h1>Không tìm thấy trang.</h1><p class="lede" style="margin:18px auto 0">Hãy quay lại trang chủ để tiếp tục tìm hiểu.</p>${link("Về trang chủ", "/", "button primary")}</div></section>`);
+  return shell(`<section class="not-found"><div>${panda("kinhlup")}<p class="eyebrow">BAMBOO CHINESE</p><h1>Không tìm thấy trang.</h1><p class="lede" style="margin:18px auto 0">Hãy quay lại trang chủ để tiếp tục tìm hiểu.</p>${link("Về trang chủ", "/", "button primary")}</div></section>`);
 }
 
 function setMeta(title, description) {
@@ -552,6 +587,27 @@ function updatePromotionUI() {
   }
 }
 
+function bindGreeting() {
+  const button = document.querySelector("[data-greeting]");
+  if (!button) return;
+  const text = button.querySelector("[data-greeting-text]");
+  const picture = button.querySelector("img");
+  let index = 0;
+  const show = () => {
+    const greeting = GREETINGS[index];
+    text.innerHTML = `<b lang="zh">${greeting.zh}</b><i>${greeting.pinyin}</i><small>${greeting.vi}</small>`;
+    picture.src = `/assets/truc-truc/${greeting.pose}.webp`;
+  };
+  show();
+  button.addEventListener("click", () => {
+    index = (index + 1) % GREETINGS.length;
+    show();
+    button.classList.remove("hop");
+    void button.offsetWidth;
+    button.classList.add("hop");
+  });
+}
+
 function bindPromotion() {
   if (promotionTimer) clearInterval(promotionTimer);
   updatePromotionUI();
@@ -604,7 +660,7 @@ function bindScheduleBoard() {
       fillOptions(teacherSelect, [...new Set(scheduleRows.map((row) => row["Giảng viên"]).filter(Boolean))].sort());
       render();
     } catch (_) {
-      content.innerHTML = `<div class="schedule-empty"><span>${icon("calendar", 28)}</span><h3>Chưa thể tải lịch lớp</h3><p>Gia đình có thể gửi nhu cầu để Bamboo tư vấn khung giờ phù hợp.</p>${link("Tìm lớp theo nhu cầu", "/tim-lop-cho-con", "button primary")}</div>`;
+      content.innerHTML = `<div class="schedule-empty">${panda("ngoi")}<h3>Chưa thể tải lịch lớp</h3><p>Gia đình có thể gửi nhu cầu để Bamboo tư vấn khung giờ phù hợp.</p>${link("Tìm lớp theo nhu cầu", "/tim-lop-cho-con", "button primary")}</div>`;
       count.textContent = "";
     }
   };
@@ -630,6 +686,7 @@ function bindInteractions() {
     menuToggle.innerHTML = icon(open ? "close" : "menu", 25);
   });
   document.querySelectorAll(".mobile-nav a").forEach((item) => item.addEventListener("click", () => document.body.classList.remove("menu-open")));
+  bindGreeting();
   bindPromotion();
   bindScheduleBoard();
   document.querySelectorAll("[data-finder]").forEach(renderFinder);
@@ -751,11 +808,12 @@ document.addEventListener("click", (event) => {
   if (!anchor || !anchor.href || new URL(anchor.href).origin !== window.location.origin || anchor.target === "_blank") return;
   const destination = new URL(anchor.href);
   if (destination.pathname.startsWith("/assets/") || destination.pathname.startsWith("/data/")) return;
+  if (destination.hash && destination.pathname === window.location.pathname) return;
   event.preventDefault();
   window.history.pushState({}, "", destination.pathname + destination.search);
   renderPage();
 });
 
 loadCourses().then(renderPage).catch(() => {
-  document.querySelector("#app").innerHTML = shell(`<section class="not-found"><div><p class="eyebrow">BAMBOO CHINESE</p><h1>Chưa thể mở lộ trình.</h1><p class="lede" style="margin:18px auto 0">Vui lòng tải lại trang để thử lại.</p></div></section>`);
+  document.querySelector("#app").innerHTML = shell(`<section class="not-found"><div>${panda("kinhlup")}<p class="eyebrow">BAMBOO CHINESE</p><h1>Chưa thể mở lộ trình.</h1><p class="lede" style="margin:18px auto 0">Vui lòng tải lại trang để thử lại.</p></div></section>`);
 });
