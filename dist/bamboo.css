@@ -288,6 +288,8 @@ h2 { font-size: clamp(32px, 3.6vw, 48px); }
 .session-card > div { padding: 14px 18px 18px; }
 .session-card .session-number { display: inline-block; min-width: 0; padding: 0; border: 0; background: none; color: var(--level); font-size: 15px; font-weight: 800; }
 .session-card p { margin: 2px 0 4px; font-size: 21px; line-height: 1.3; }
+/* Kai has no heavier cut, so a hairline in the text colour thickens it. */
+.session-card p[lang="zh"] { -webkit-text-stroke: .035em currentColor; }
 .session-card strong { display: block; color: var(--muted); font-size: 15px; font-weight: 600; line-height: 1.4; }
 .session-card.review { background: #fff3d6; }
 .session-card.assessment { background: var(--level); }
