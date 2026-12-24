@@ -3,6 +3,10 @@
    Loaded after styles.css and redesign.css. */
 @font-face { font-family: "Kai"; src: url("/assets/fonts/kai.woff2") format("woff2"); font-display: swap; unicode-range: U+3000-303F, U+4E00-9FFF, U+FF00-FFEF; }
 
+@font-face { font-family: "Baloo 2"; font-weight: 800; font-display: swap; src: url("/assets/fonts/baloo-2-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113; }
+@font-face { font-family: "Baloo 2"; font-weight: 800; font-display: swap; src: url("/assets/fonts/baloo-2-vietnamese.woff2") format("woff2"); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: "Baloo 2"; font-weight: 800; font-display: swap; src: url("/assets/fonts/baloo-2-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212; }
+
 :root {
   --green: #0a9a0a;
   --green-dark: #066b1c;
@@ -15,7 +19,8 @@
   --border: #d5ebcb;
   --cream: #fff6e2;
   --paper: #ffffff;
-  --page: #eaf8e2;
+  --page: #fdfbec;
+  --title: "Baloo 2", "Gilroy", "Kai", sans-serif;
   --edge: rgb(6 107 28 / .16);
   --leaf-edge: #bfe0b4;
   --shadow: 0 6px 0 var(--edge);
@@ -33,7 +38,9 @@
 
 body { background: var(--page); color: var(--green-ink); font-family: "Gilroy", "Kai", system-ui, sans-serif; }
 [lang="zh"] { font-family: "Kai", "Gilroy", "Kaiti SC", serif; font-weight: 400; }
-h1, h2, h3, h4 { letter-spacing: -.02em; line-height: 1.15; }
+h1, h2, h3, h4, .button, .stair-head strong, .journey-level, .facts strong, .skill-card strong, .finder-question, .journey-outcome strong { font-family: var(--title); font-weight: 800; letter-spacing: -.005em; line-height: 1.12; }
+/* Sticker lettering, as on the Bamboo poster. */
+.sticker { color: #ff9412; -webkit-text-stroke: .2em #fff; paint-order: stroke fill; filter: drop-shadow(0 4px 0 rgb(6 107 28 / .55)); }
 h1, h2 { color: var(--green-dark); }
 h1 { font-size: clamp(42px, 5.4vw, 72px); }
 h2 { font-size: clamp(32px, 3.6vw, 48px); }
@@ -70,7 +77,8 @@ h2 { font-size: clamp(32px, 3.6vw, 48px); }
 .hero-copy { align-self: center; padding-bottom: 96px; }
 .hero-badge { margin: 0 0 18px; padding: 9px 18px; background: #fff; box-shadow: 0 4px 0 var(--edge); font-size: 14px; }
 .hero h1 { font-size: clamp(46px, 6.2vw, 88px); line-height: 1.04; }
-.hero-copy h1 span { color: #ffe066; letter-spacing: .005em; text-shadow: none; -webkit-text-stroke: 12px var(--green-dark); paint-order: stroke fill; }
+.hero h1.sticker { color: var(--green); }
+.hero h1.sticker span { color: #ff9412; text-shadow: none; }
 .hero-copy .lede { max-width: 460px; margin-top: 22px; color: var(--green-ink); font-size: 20px; }
 .hero-actions { gap: 16px; margin-top: 26px; }
 .hero-friends { position: relative; order: 2; align-self: end; height: 560px; }
@@ -86,7 +94,7 @@ h2 { font-size: clamp(32px, 3.6vw, 48px); }
 .hero-panda:focus-visible { border-radius: 40px; }
 .speech i { color: var(--green); font-size: 15px; font-style: normal; font-weight: 700; }
 .speech small { color: var(--muted); font-size: 14px; font-weight: 600; }
-.hero-facts { position: relative; z-index: 3; margin-top: -40px; }
+.hero-facts { position: relative; z-index: 3; margin-top: -52px; }
 .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 20px 26px; border-radius: 32px; background: #fff; box-shadow: 0 6px 0 var(--edge); }
 .facts > div { display: flex; align-items: center; gap: 14px; }
 .facts .thing { width: 56px; height: 56px; }
@@ -172,6 +180,11 @@ h2 { font-size: clamp(32px, 3.6vw, 48px); }
 .skill-card .panda { width: 150px; margin-top: -34px; }
 .skill-card strong { margin-top: 6px; color: var(--green-dark); font-size: 25px; font-weight: 800; line-height: 1.2; }
 .skill-card span { color: var(--muted); }
+.skill-card:nth-child(1) { background: #cfc1ff; box-shadow: 0 7px 0 #927ce0; }
+.skill-card:nth-child(2) { background: #a4e6a0; box-shadow: 0 7px 0 #55b552; }
+.skill-card:nth-child(3) { background: #ffd766; box-shadow: 0 7px 0 #e0a520; }
+.skill-card:nth-child(4) { background: #9bdcff; box-shadow: 0 7px 0 #4fa9d8; }
+.skill-card span { color: #2f4634; }
 .skills-section { padding-top: 96px; }
 
 /* ---- closing banner */
@@ -183,10 +196,16 @@ h2 { font-size: clamp(32px, 3.6vw, 48px); }
 .cta-panda { width: 230px; margin-bottom: 12px; }
 
 /* ---- inner page heading */
-.page-hero { padding: 44px 0 52px; background: #c5ebfb; }
-.page-hero::before, .page-hero::after { display: none; }
-.page-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
-.page-hero-scene { border: 8px solid #fff; border-radius: 38px; box-shadow: 0 6px 0 rgb(6 80 107 / .18); }
+.page-hero { padding: 26px 0 44px; background: var(--scene) center 78% / cover no-repeat; }
+.page-hero::before { display: none; }
+.page-hero::after, .hero::after { content: ""; display: block; position: absolute; inset: auto 0 -1px; width: auto; height: 36px; border-radius: 0; background: var(--page); clip-path: path("M0 36V22C120 2 260 0 420 12s300 18 470 4 330-14 500 0 330 12 520-4 360-12 700 6v18z"); animation: none; transform: none; }
+.page-hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 32px; align-items: center; min-height: 340px; }
+.page-hero-copy { display: grid; justify-items: start; gap: 12px; }
+.page-hero-copy h1 { font-size: clamp(42px, 5vw, 66px); line-height: 1.1; }
+.page-hero-copy .eyebrow, .page-hero-copy .breadcrumb, .page-hero-copy .lede { margin: 0; padding: 7px 18px; border-radius: 20px; background: #fff; }
+.page-hero-copy .eyebrow { padding: 6px 16px; color: #fff; background: var(--green-dark); }
+.page-hero-copy .lede { color: var(--green-ink); font-size: 19px; line-height: 1.4; }
+.page-hero-friends { align-self: end; justify-self: center; width: auto; max-width: 100%; max-height: 330px; filter: drop-shadow(0 8px 6px rgb(20 60 20 / .18)); }
 .breadcrumb span { color: #48665a; }
 
 /* ---- cards used on the inner pages */
@@ -203,7 +222,7 @@ h2 { font-size: clamp(32px, 3.6vw, 48px); }
 .contact-item { align-items: center; padding: 14px 20px; }
 .contact-item .thing, .contact-channel-card .thing { width: 54px; height: 54px; }
 .about-image, .contact-hero-photo { border: 8px solid #fff; border-radius: 36px; box-shadow: 0 6px 0 var(--edge); }
-.contact-hero { background: #c5ebfb; }
+.contact-hero { background: #cfeefc; }
 .contact-main-section, .contact-faq-section { background: transparent; }
 .schedule-empty .panda, .schedule-loading .panda { width: 150px; margin: 0 auto; }
 .schedule-board { grid-template-columns: minmax(0, 1fr); }
@@ -323,13 +342,13 @@ h2 { font-size: clamp(32px, 3.6vw, 48px); }
   .skill-cards { gap: 50px 16px; }
   .rhythm { gap: 14px; }
   .session-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .page-hero-grid { gap: 26px; }
+  .page-hero-grid { gap: 20px; min-height: 0; }
+  .page-hero-friends { max-height: 230px; }
 }
 @media (max-width: 620px) {
   .section, .method-section { padding: 52px 0; }
   .schedule-home { padding-bottom: 52px; }
   .hero-actions .button { width: 100%; }
-  .hero-copy h1 span { -webkit-text-stroke-width: 10px; }
   .hero { background-size: auto 100%; }
   .hero-friends { height: 400px; }
   .rhythm { grid-template-columns: minmax(0, 1fr); gap: 20px; }
@@ -366,3 +385,4 @@ h2 { font-size: clamp(32px, 3.6vw, 48px); }
 @media (prefers-reduced-motion: reduce) {
   .hero-panda .panda, .hero-friend, .hero-panda.hop { animation: none; }
 }
+.report-header small { display: block; }
