@@ -153,7 +153,7 @@ function scene(name, className = "", alt = "", loading = "lazy") {
 }
 
 function thing(name, className = "") {
-  return `<img class="thing ${className}" src="/assets/things/${name}.webp" width="128" height="128" alt="" loading="lazy">`;
+  return `<img class="thing ${className}" src="/assets/things/${name}.svg" width="96" height="96" alt="" loading="lazy">`;
 }
 
 function sessionScene(level, session) {
